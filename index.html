@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="話すボタン">
+<title>話すボタン</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="claude:search" content="ボタンを押すと日常の言葉を日本語の合成音声で読み上げる会話補助ツール。はい・いいえ・ちょっと待っての大きなボタン、場面別の言葉のボタン、自由入力の読み上げ欄がある。言葉の追加や編集、言葉ごとの音声ファイルの登録とまとめての取り込み、男性の声か標準の声か、声の種類・速さ・音量の設定ができ、端末内に保存される。意思伝達支援、トーキングエイド、VOCA、AAC、読み上げアプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1522);--ink:light-dark(#12233d,#eef3fb);--sub:light-dark(#4a5a73,#a9b6ca);
+--field:light-dark(#1f4fa3,#16306a);--card:light-dark(#eef3fb,#1a2539);--line:light-dark(#cdd8ea,#2c3a55);
+--acc:#ff6b4a;--yes:#1f7ae0;--no:#d4422f;--wait:#f2b705;
+--cell:150px;--fs:24px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:5px solid var(--acc);outline-offset:3px}
+header{background:var(--field);color:#fff;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+h1{font-size:22px;font-weight:800;margin:0;flex:1;line-height:1.1}
+.tool{min-height:48px;padding:0 18px;border-radius:14px;border:2px solid #ffffff66;background:transparent;color:#fff;font-weight:800;font-size:17px}
+.tool[aria-pressed=true]{background:#fff;color:var(--field)}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.q{min-height:clamp(96px,14vh,150px);border:0;border-radius:22px;font-weight:800;font-size:clamp(28px,4.4vw,48px);color:#fff;box-shadow:0 6px 0 #00000030;line-height:1.15;padding:8px}
+.q:nth-child(1){background:var(--yes)}.q:nth-child(2){background:var(--no)}.q:nth-child(3){background:var(--wait);color:#2a1e00}
+.q:active,.p:active{transform:translateY(4px);box-shadow:0 2px 0 #00000030}
+.free{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+#say{flex:1 1 260px;min-height:60px;max-height:140px;border-radius:16px;border:0;padding:12px 16px;font-size:22px;background:#fff;color:#12233d;resize:vertical;-webkit-user-select:text;user-select:text}
+.btn{min-height:60px;padding:0 22px;border-radius:16px;border:0;font-weight:800;font-size:20px;background:#fff;color:var(--field)}
+.btn.go{background:var(--acc);color:#fff}
+#now{margin-top:12px;min-height:44px;font-size:clamp(22px,3.4vw,34px);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+#now:empty::before{content:"押した言葉がここに大きく出ます";font-weight:500;font-size:17px;opacity:.7}
+main{flex:1;overflow-y:auto;padding:14px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left))}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tab{min-height:56px;padding:0 20px;border-radius:999px;border:3px solid var(--line);background:var(--card);font-weight:800;font-size:19px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab.add{border-style:dashed;background:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--cell),100%),1fr));gap:12px}
+.p{min-height:calc(var(--cell)*.62);border-radius:20px;border:3px solid var(--line);background:var(--card);font-weight:800;font-size:var(--fs);line-height:1.25;padding:12px;box-shadow:0 5px 0 var(--line);overflow-wrap:anywhere}
+.p.on,.q.on{outline:6px solid var(--acc);outline-offset:2px}
+.p.add{border-style:dashed;background:transparent;box-shadow:none;color:var(--sub);font-size:20px}
+body.editing .p:not(.add){border-color:var(--acc);border-style:dashed}
+body.editing .q{outline:4px dashed #fff;outline-offset:-8px}
+.editbar{display:none;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+body.editing .editbar{display:flex}
+.editbar p{margin:0;color:var(--sub);flex:1 1 240px}
+.ghost{min-height:52px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.danger{color:#fff;background:var(--no);border-color:var(--no)}
+.rec::after{content:"● 登録した声";display:block;font-size:13px;font-weight:500;opacity:.8}
+#recFile,#bulk{width:100%;min-height:48px;font-size:16px}
+footer{padding:10px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
+#warn{background:#fff3cd;color:#5a4300;border-radius:14px;padding:12px 16px;margin-bottom:14px;font-size:16px}
+#warn:empty{display:none}
+dialog{border:0;border-radius:22px;padding:22px;width:min(560px,94vw);max-height:90vh;overflow:auto;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 14px;font-size:24px}
+label{display:block;font-weight:800;margin:14px 0 6px}
+dialog input[type=text],dialog select,dialog textarea{width:100%;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:10px 12px;font-size:18px;-webkit-user-select:text;user-select:text}
+dialog textarea{min-height:110px;font-size:14px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.row .btn{border:2px solid var(--line)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.small{font-size:14px;color:var(--sub);margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.q:active,.p:active{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>話すボタン</h1>
+    <button class="tool" id="editBtn" aria-pressed="false">編集</button>
+    <button class="tool" id="setBtn">設定</button>
+  </div>
+  <div class="quick" id="quick"></div>
+  <div class="free">
+    <textarea id="say" rows="1" placeholder="ここに文字を打って「話す」"></textarea>
+    <button class="btn go" id="sayBtn">話す</button>
+    <button class="btn" id="againBtn">もう一度</button>
+    <button class="btn" id="stopBtn">止める</button>
+  </div>
+  <div id="now" aria-live="polite"></div>
+</header>
+<main>
+  <div id="warn"></div>
+  <div class="editbar">
+    <p>編集中です。言葉を押すと直したり消したりできます。終わったら上の「編集」をもう一度押してください。</p>
+    <button class="ghost" id="catEdit">この場面の名前を変える・消す</button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="場面"></nav>
+  <div class="grid" id="grid"></div>
+</main>
+<footer>言葉と設定はこのiPadのこのブラウザの中だけに保存され、別の端末には引き継がれません。移すときは「設定」の「書き出し」を使ってください。登録した音声は書き出しに含まれないので、移した先で取り込み直してください。<span id="credit" hidden>　AI音声：VOICEVOX:青山龍星</span></footer>
+
+<dialog id="dlgItem">
+  <h2 id="itemTitle">言葉を直す</h2>
+  <label for="itemText">読み上げる言葉</label>
+  <input type="text" id="itemText" autocomplete="off">
+  <label for="recFile">この言葉の音声ファイル</label>
+  <input type="file" id="recFile" accept="audio/*,.m4a,.mp3,.wav">
+  <p class="small" id="recNote" aria-live="polite"></p>
+  <button class="ghost" id="recDel">録音を外す</button>
+  <p class="small">音声ファイルを登録すると、その声で読みます。登録がない言葉はiPadの合成音声で読みます。元のファイルは消さずに残してください。</p>
+  <div class="row">
+    <button class="btn go" id="itemSave">保存</button>
+    <button class="btn" id="itemTry">試しに聞く</button>
+    <button class="btn" id="itemCancel">やめる</button>
+    <button class="btn danger" id="itemDel">この言葉を消す</button>
+  </div>
+</dialog>
+
+<dialog id="dlgCat">
+  <h2 id="catTitle">場面</h2>
+  <label for="catName">場面の名前</label>
+  <input type="text" id="catName" autocomplete="off">
+  <div class="row">
+    <button class="btn go" id="catSave">保存</button>
+    <button class="btn" id="catCancel">やめる</button>
+    <button class="btn danger" id="catDel">この場面を消す</button>
+  </div>
+</dialog>
+
+<dialog id="dlgConfirm">
+  <h2 id="cfText">消しますか？</h2>
+  <div class="row">
+    <button class="btn danger" id="cfYes">消す</button>
+    <button class="btn" id="cfNo">やめる</button>
+  </div>
+</dialog>
+
+<dialog id="dlgSet">
+  <h2>設定</h2>
+  <label>読み上げの声</label>
+  <div class="seg" id="genderSeg">
+    <button data-v="m">男性の声</button><button data-v="f">標準の声</button>
+  </div>
+  <p class="small">iPadに男性の日本語の声がないときは、合成音声を低くして男性らしくします。</p>
+  <label for="voice">声の種類（指定したいとき）</label>
+  <select id="voice"></select>
+  <p class="small" id="voiceNote"></p>
+  <label for="rate">速さ <span id="rateV"></span></label>
+  <input type="range" id="rate" min="0.5" max="1.6" step="0.05">
+  <label for="vol">音量 <span id="volV"></span></label>
+  <input type="range" id="vol" min="0.1" max="1" step="0.05">
+  <label for="pitch">声の高さ <span id="pitchV"></span></label>
+  <input type="range" id="pitch" min="0.6" max="1.6" step="0.05">
+  <button class="btn" id="testVoice" style="margin-top:10px;border:2px solid var(--line)">この声で聞いてみる</button>
+  <label>ボタンの大きさ</label>
+  <div class="seg" id="sizeSeg">
+    <button data-v="m">普通</button><button data-v="l">大きい</button><button data-v="xl">特大</button>
+  </div>
+  <label>押し間違い防止（話した直後の連続タップを無視）</label>
+  <div class="seg" id="guardSeg">
+    <button data-v="0">なし</button><button data-v="700">0.7秒</button><button data-v="1500">1.5秒</button>
+  </div>
+  <label for="bulk">VOICEVOX（青山龍星）の音声をまとめて取り込む</label>
+  <input type="file" id="bulk" multiple accept="audio/*,.wav,.m4a,.mp3">
+  <p class="small">ファイル名が言葉と同じもの（例：「おはよう.wav」）を、その言葉の声にします。全部選んで取り込んでください。</p>
+  <p class="small" id="bulkNote" aria-live="polite"></p>
+  <label for="io">書き出し・読み込み</label>
+  <textarea id="io" placeholder="「書き出し」を押すとここに言葉のデータが出ます。別の端末ではここに貼り付けて「読み込み」を押します。"></textarea>
+  <div class="row">
+    <button class="btn" id="exportBtn">書き出し（コピー）</button>
+    <button class="btn" id="importBtn">読み込み</button>
+    <button class="btn danger" id="resetBtn">最初の言葉に戻す</button>
+  </div>
+  <p class="small" id="ioNote"></p>
+  <div class="row"><button class="btn go" id="setClose">閉じる</button></div>
+</dialog>
+
+<script>
+{
+const KEY='hanasu-button.v1';
+const DEF=()=>({v:1,quick:['はい','いいえ','ちょっと待って'],cats:[
+ ['あいさつ・返事',['おはよう','こんにちは','こんばんは','おやすみ','ありがとう','ごめんね','わかった','わからない','もう一度言って','大丈夫だよ','いってらっしゃい','おかえり']],
+ ['からだ・体調',['痛い','苦しい','暑い','寒い','疲れた','眠い','かゆい','体の向きを変えてほしい','姿勢を直してほしい','痰を取ってほしい','トイレに行きたい','気分が悪い']],
+ ['食事・飲み物',['お腹がすいた','のどが渇いた','水がほしい','お茶がほしい','もう少し食べたい','もういらない','おいしい','熱い','少し冷ましてほしい','ゆっくり食べたい']],
+ ['気持ち',['うれしい','楽しい','悲しい','不安だ','つらい','落ち着いた','心配しないで','一人にしてほしい','そばにいてほしい','大好きだよ']],
+ ['お願い',['来てほしい','電気をつけて','電気を消して','テレビをつけて','テレビを消して','エアコンを調整して','窓を開けて','窓を閉めて','眼鏡を取って','スマホを取って','看護師さんを呼んで','先生に聞きたい']]
+].map(([n,a],i)=>({id:'c'+i,name:n,items:a.map((t,j)=>({id:'i'+i+'_'+j,t}))})),
+ set:{voice:'',gender:'m',rate:0.95,vol:1,pitch:1,size:'l',guard:700},cur:'c0'});
+
+let S;
+const load=()=>{try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1&&Array.isArray(r.cats))return Object.assign(DEF(),r,{set:Object.assign(DEF().set,r.set)});}catch(e){}return DEF();};
+let canStore=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(canStore){canStore=false;warn('このブラウザでは保存ができないため、閉じると変更が消えます。');}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const warnMsgs=new Set();
+const warn=m=>{warnMsgs.add(m);$('warn').textContent=[...warnMsgs].join(' ');};
+S=load();
+
+/* own-voice recordings, keyed by the phrase itself */
+const recs=new Map();
+let db=null;
+const recWarn=()=>warn('録音をこのブラウザに保存できないため、閉じると録音は消えます。');
+try{
+  const rq=indexedDB.open('hanasu-voice',1);
+  rq.onupgradeneeded=()=>rq.result.createObjectStore('rec');
+  rq.onsuccess=()=>{db=rq.result;
+    db.transaction('rec').objectStore('rec').openCursor().onsuccess=e=>{const c=e.target.result;
+      if(c){recs.set(c.key,c.value);c.continue();}else render();};};
+  rq.onerror=recWarn;
+}catch(e){recWarn();}
+function putRec(t,blob){
+  if(blob)recs.set(t,blob);else recs.delete(t);
+  if(!db){if(blob)recWarn();return;}
+  try{const tx=db.transaction('rec','readwrite');const st=tx.objectStore('rec');
+    if(blob)st.put(blob,t);else st.delete(t);
+    tx.onerror=tx.onabort=recWarn;}catch(e){recWarn();}
+}
+/* voices shipped with the site; a file the user registers takes priority */
+const built=new Map();
+fetch('audio/list.json').then(r=>r.json()).then(list=>{
+  for(const [t,n] of Object.entries(list))fetch('audio/'+n).then(r=>r.ok?r.blob():null).then(b=>{if(b){built.set(t,b);$('credit').hidden=false;}}).catch(()=>{});
+}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const player=new Audio();
+let playUrl='';
+const stopAll=()=>{player.onended=player.onerror=null;player.pause();if('speechSynthesis' in window)speechSynthesis.cancel();};
+
+/* speech */
+const has='speechSynthesis' in window;
+let voices=[],last='',lastAt=0,onEl=null;
+const loadVoices=()=>{if(!has)return;const all=speechSynthesis.getVoices();voices=all.filter(v=>/^ja/i.test(v.lang));fillVoices();};
+const MALE=/otoya|hattori|ichiro|keita|daichi|naoki|オトヤ|ハットリ/i;
+const pickVoice=()=>voices.find(v=>v.voiceURI===S.set.voice)||(S.set.gender==='m'&&voices.find(v=>MALE.test(v.name)))||voices.find(v=>/ja[-_]JP/i.test(v.lang))||voices[0]||null;
+const mark=el=>{if(onEl)onEl.classList.remove('on');onEl=el;if(el)el.classList.add('on');};
+function speak(t,el,force){
+  t=String(t||'').trim();if(!t)return;
+  const now=Date.now();
+  if(!force&&S.set.guard>0&&now-lastAt<S.set.guard)return;
+  lastAt=now;last=t;$('now').textContent=t;
+  stopAll();
+  const blob=recs.get(t)||built.get(t);
+  if(blob){playRec(blob,t,el);return;}
+  tts(t,el);
+}
+function playRec(blob,t,el){
+  if(playUrl)URL.revokeObjectURL(playUrl);
+  playUrl=URL.createObjectURL(blob);
+  player.src=playUrl;player.volume=+S.set.vol;
+  mark(el);
+  let failed=false;
+  const fail=e=>{if(failed||(e&&e.name==='AbortError'))return;failed=true;warn('録音を再生できなかったため、合成音声で読みました。');tts(t,el);};
+  player.onended=()=>{if(onEl===el)mark(null);};
+  player.onerror=()=>fail();
+  player.play().catch(fail);
+}
+function tts(t,el){
+  if(!has){warn('このブラウザは読み上げに対応していません。iPadのSafariで開いてください。');return;}
+  const s=speechSynthesis;
+  const u=new SpeechSynthesisUtterance(t);
+  u.lang='ja-JP';const v=pickVoice();if(v)u.voice=v;
+  u.rate=+S.set.rate;u.volume=+S.set.vol;u.pitch=+S.set.pitch;
+  /* no male voice on this device: lower the default one (a voice chosen by hand is left as is) */
+  if(S.set.gender==='m'&&!S.set.voice&&!(v&&MALE.test(v.name)))u.pitch=Math.max(0.1,u.pitch*0.7);
+  mark(el);
+  u.onend=u.onerror=()=>{if(onEl===el)mark(null);};
+  s.speak(u);
+  if(s.paused)s.resume();
+}
+if(has){loadVoices();speechSynthesis.addEventListener?.('voiceschanged',loadVoices);setTimeout(loadVoices,800);setTimeout(loadVoices,2500);}
+else warn('このブラウザは読み上げに対応していません。iPadのSafariで開いてください。');
+
+/* render */
+const cur=()=>S.cats.find(c=>c.id===S.cur)||S.cats[0];
+const editing=()=>document.body.classList.contains('editing');
+function applySize(){const m={m:[140,21],l:[180,25],xl:[240,31]}[S.set.size]||[180,25];document.documentElement.style.setProperty('--cell',m[0]+'px');document.documentElement.style.setProperty('--fs',m[1]+'px');}
+function render(){
+  applySize();
+  $('quick').innerHTML=S.quick.map((t,i)=>`<button class="q" data-q="${i}">${esc(t)}</button>`).join('');
+  const c=cur();if(c)S.cur=c.id;
+  $('tabs').innerHTML=S.cats.map(k=>`<button class="tab" role="tab" data-c="${esc(k.id)}" aria-selected="${c&&k.id===c.id}">${esc(k.name)}</button>`).join('')+(editing()?'<button class="tab add" id="addCat">＋ 場面を追加</button>':'');
+  $('grid').innerHTML=(c?c.items.map(it=>`<button class="p" data-i="${esc(it.id)}">${esc(it.t)}</button>`).join(''):'')+(editing()&&c?'<button class="p add" id="addItem">＋ 言葉を追加</button>':'');
+  $('catEdit').hidden=!c;
+  $('credit').hidden=!(S.set.vv||built.size);
+  for(const b of $('quick').children)b.classList.toggle('rec',recs.has(S.quick[+b.dataset.q]));
+  for(const b of $('grid').children){const it=c&&c.items.find(x=>x.id===b.dataset.i);if(it)b.classList.toggle('rec',recs.has(it.t));}
+}
+
+/* recording picker: applied only on save */
+let pending;
+const recNow=()=>pending!==undefined?pending:recs.get($('itemText').value.trim())||null;
+function showRec(){const b=recNow();$('recNote').textContent=b?(pending?'録音を選びました。「保存」で登録します。':'録音が登録されています。'):'録音はありません。';$('recDel').hidden=!b;}
+$('recFile').onchange=()=>{const f=$('recFile').files[0];if(!f)return;
+  if(f.size>10*1024*1024){$('recNote').textContent='ファイルが大きすぎます。短く録音し直してください（10MBまで）。';return;}
+  pending=f;showRec();};
+$('recDel').onclick=()=>{pending=null;$('recFile').value='';showRec();};
+$('itemText').addEventListener('input',showRec);
+
+/* bulk import: the file name is the phrase */
+$('bulk').onchange=()=>{
+  const all=[...$('bulk').files],ok=all.filter(f=>f.size<=10*1024*1024&&/\.(wav|m4a|mp3)$/i.test(f.name));
+  if(!all.length)return;
+  const known=new Set([...S.quick,...S.cats.flatMap(c=>c.items.map(i=>i.t))]);
+  let n=0;
+  for(const f of ok){const t=f.name.replace(/\.[^.]+$/,'').normalize('NFC').trim();if(known.has(t))n++;putRec(t,f);}
+  if(ok.length){S.set.vv=true;save();render();}
+  $('bulkNote').textContent=`${ok.length}個を取り込みました（ボタンの言葉と一致：${n}個）。`+(all.length>ok.length?`${all.length-ok.length}個は取り込めませんでした。`:'');
+  $('bulk').value='';
+};
+
+/* dialogs */
+const open=d=>{try{d.showModal();}catch(e){d.setAttribute('open','');}};
+const close=d=>{try{d.close();}catch(e){d.removeAttribute('open');}};
+let editTarget=null;
+function editItem(kind,ref){
+  editTarget={kind,ref};
+  const isNew=kind==='new';
+  $('itemTitle').textContent=isNew?'言葉を追加':kind==='quick'?'いつものボタンを直す':'言葉を直す';
+  $('itemText').value=isNew?'':kind==='quick'?S.quick[ref]:ref.t;
+  $('itemDel').hidden=kind!=='item';
+  pending=undefined;$('recFile').value='';showRec();
+  open($('dlgItem'));setTimeout(()=>$('itemText').focus(),50);
+}
+$('itemSave').onclick=()=>{
+  const t=$('itemText').value.trim();if(!t){$('itemText').focus();return;}
+  const e=editTarget;if(!e)return;
+  if(e.kind==='new')cur().items.push({id:uid(),t});
+  else if(e.kind==='quick')S.quick[e.ref]=t;
+  else e.ref.t=t;
+  if(pending!==undefined)putRec(t,pending);
+  save();render();close($('dlgItem'));
+};
+$('itemTry').onclick=()=>{const t=$('itemText').value.trim();if(!t)return;stopAll();const b=recNow()||built.get(t);if(b)playRec(b,t,null);else tts(t,null);};
+$('itemCancel').onclick=()=>close($('dlgItem'));
+let cfAction=null;
+const confirmDel=(text,fn)=>{$('cfText').textContent=text;cfAction=fn;open($('dlgConfirm'));};
+$('cfYes').onclick=()=>{close($('dlgConfirm'));if(cfAction)cfAction();cfAction=null;};
+$('cfNo').onclick=()=>{close($('dlgConfirm'));cfAction=null;};
+$('itemDel').onclick=()=>{const e=editTarget;if(!e||e.kind!=='item')return;close($('dlgItem'));
+  confirmDel(`「${e.ref.t}」を消しますか？`,()=>{const c=cur();c.items=c.items.filter(x=>x!==e.ref);save();render();});};
+
+let catTarget=null;
+function editCat(c){catTarget=c;$('catTitle').textContent=c?'場面を直す':'場面を追加';$('catName').value=c?c.name:'';$('catDel').hidden=!c||S.cats.length<2;open($('dlgCat'));setTimeout(()=>$('catName').focus(),50);}
+$('catSave').onclick=()=>{const n=$('catName').value.trim();if(!n){$('catName').focus();return;}
+  if(catTarget)catTarget.name=n;else{const c={id:uid(),name:n,items:[]};S.cats.push(c);S.cur=c.id;}
+  save();render();close($('dlgCat'));};
+$('catCancel').onclick=()=>close($('dlgCat'));
+$('catDel').onclick=()=>{const c=catTarget;if(!c)return;close($('dlgCat'));
+  confirmDel(`場面「${c.name}」と、その中の言葉${c.items.length}個を消しますか？`,()=>{S.cats=S.cats.filter(x=>x!==c);S.cur=S.cats[0]?.id;save();render();});};
+$('catEdit').onclick=()=>editCat(cur());
+
+/* clicks */
+$('quick').addEventListener('click',e=>{const b=e.target.closest('.q');if(!b)return;const i=+b.dataset.q;
+  if(editing())editItem('quick',i);else speak(S.quick[i],b);});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;
+  if(b.id==='addCat'){editCat(null);return;}S.cur=b.dataset.c;save();render();});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.p');if(!b)return;
+  if(b.id==='addItem'){editItem('new');return;}
+  const it=cur().items.find(x=>x.id===b.dataset.i);if(!it)return;
+  if(editing())editItem('item',it);else speak(it.t,b);});
+$('sayBtn').onclick=()=>speak($('say').value,$('sayBtn'),true);
+$('say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();speak($('say').value,$('sayBtn'),true);}});
+$('againBtn').onclick=()=>{if(last)speak(last,null,true);};
+$('stopBtn').onclick=()=>{stopAll();mark(null);};
+$('editBtn').onclick=()=>{const on=!editing();document.body.classList.toggle('editing',on);$('editBtn').setAttribute('aria-pressed',on);$('editBtn').textContent=on?'編集を終わる':'編集';render();};
+
+/* settings */
+function fillVoices(){
+  const sel=$('voice');
+  if(!voices.length){sel.innerHTML='<option value="">（日本語の声が見つかりません）</option>';
+    $('voiceNote').textContent='iPadの「設定」→「アクセシビリティ」→「読み上げコンテンツ」→「声」→「日本語」で声を追加すると選べるようになります。';return;}
+  sel.innerHTML='<option value="">おまかせ（日本語）</option>'+voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join('');
+  sel.value=voices.some(v=>v.voiceURI===S.set.voice)?S.set.voice:'';
+  $('voiceNote').textContent='声を増やしたいときは、iPadの「設定」→「アクセシビリティ」→「読み上げコンテンツ」→「声」→「日本語」から追加できます。';
+}
+const segs=()=>{for(const [id,k] of [['genderSeg','gender'],['sizeSeg','size'],['guardSeg','guard']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v)===String(S.set[k]));};
+const sliders=()=>{for(const k of ['rate','vol','pitch']){$(k).value=S.set[k];$(k+'V').textContent=k==='vol'?Math.round(S.set[k]*100)+'%':(+S.set[k]).toFixed(2)+'倍';}};
+$('setBtn').onclick=()=>{loadVoices();sliders();segs();$('ioNote').textContent=$('bulkNote').textContent='';open($('dlgSet'));};
+$('setClose').onclick=()=>close($('dlgSet'));
+$('voice').onchange=()=>{S.set.voice=$('voice').value;save();};
+for(const k of ['rate','vol','pitch'])$(k).addEventListener('input',()=>{S.set[k]=+$(k).value;sliders();save();});
+$('testVoice').onclick=()=>speak('こんにちは。この声で話します。',null,true);
+$('genderSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.set.gender=b.dataset.v;S.set.voice='';$('voice').value='';segs();save();speak('こんにちは。この声で話します。',null,true);};
+$('sizeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.set.size=b.dataset.v;segs();save();render();};
+$('guardSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.set.guard=+b.dataset.v;segs();save();};
+$('exportBtn').onclick=()=>{const t=JSON.stringify({v:1,quick:S.quick,cats:S.cats,set:S.set});$('io').value=t;
+  const ok=()=>$('ioNote').textContent='コピーしました。メモ帳やメールに貼り付けて保管・移動できます。';
+  try{navigator.clipboard.writeText(t).then(ok,()=>{$('io').select();$('ioNote').textContent='下の欄の文字を全部選んでコピーしてください。';});}catch(e){$('ioNote').textContent='下の欄の文字を全部選んでコピーしてください。';}};
+$('importBtn').onclick=()=>{try{const r=JSON.parse($('io').value);
+  if(!r||!Array.isArray(r.cats)||!r.cats.every(c=>c&&typeof c.name==='string'&&Array.isArray(c.items)))throw 0;
+  S.cats=r.cats.map(c=>({id:String(c.id||uid()),name:String(c.name),items:c.items.filter(i=>i&&i.t).map(i=>({id:String(i.id||uid()),t:String(i.t)}))}));
+  if(Array.isArray(r.quick)&&r.quick.length===3)S.quick=r.quick.map(String);
+  if(r.set)S.set=Object.assign(DEF().set,r.set);
+  S.cur=S.cats[0]?.id;save();render();sliders();segs();fillVoices();$('ioNote').textContent='読み込みました。';}
+  catch(e){$('ioNote').textContent='読み込めませんでした。書き出した文字をそのまま全部貼り付けてください。';}};
+$('resetBtn').onclick=()=>{close($('dlgSet'));confirmDel('いま入っている言葉をすべて消して、最初の言葉に戻しますか？',()=>{const set=S.set;S=DEF();S.set=set;save();render();});};
+
+/* keep typed text across a page update */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({say:$('say').value}));
+const start=d=>{if(d&&typeof d.say==='string')$('say').value=d.say;render();};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
